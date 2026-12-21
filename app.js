@@ -35,6 +35,7 @@ let projects = get("projects", []),
     result = null,
     mode = "2d",
     angle = .65,
+    zoom3 = 1,
     elev = .55,
     category = "Todas",
     editing = null;
@@ -266,6 +267,7 @@ function navigate(v, toolId = null, saved = null) {
         });
         mode = "2d";
         angle = .65;
+        zoom3 = 1;
         elev = .55
     }
     render()
@@ -286,6 +288,7 @@ function render() {
     else if (view === "tables") tables();
     else if (view === "maintenance") maintenance();
     else if (view === "projects") projectPage();
+    else if (view === "budget") budgetPage();
     else about();
     icons()
 }
@@ -308,26 +311,58 @@ function fieldHTML(f) {
 }
 
 function tool() {
-    main.innerHTML = title(active.name, active.desc, btn("Voltar às ferramentas", "catalog")) + '<div class="work"><section class="card"><h2>Dimensões e parâmetros</h2><p class="muted">Altere os valores para recalcular.</p><div class="fields">' + active.fields.map(fieldHTML).join("") + '</div><div class="formula">' + active.formula + '</div><p class="note">' + active.note + '</p><div class="error" id="error" role="alert"></div><div class="toolbar no-print">' + btn("Restaurar exemplo", "reset") + btn("Salvar projeto", "save", "orange") + '</div></section><section class="card"><div class="visual-head"><h2>Resultados</h2><span class="tag">Cálculo geométrico</span></div><div class="results" id="results"></div><div id="drawing" hidden><div class="visual-head"><h3>Desenho técnico</h3><div class="seg"><button data-mode="2d" class="active">2D</button><button data-mode="3d" id="b3d">3D</button></div></div><div class="visual"><canvas id="canvas" aria-label="Visualização da geometria calculada"></canvas><div class="caption" id="caption"></div></div></div><div class="toolbar no-print">' + btn("Copiar resultados", "copy") + btn("Imprimir / PDF", "print") + btn("SVG", "svg") + btn("DXF", "dxf") + '</div></section><section id="coordinates" class="card wide" hidden><div class="visual-head"><h2>Tabela de traçagem</h2>' + btn("Exportar CSV", "csv") + '</div><div class="table-box" id="coord-table"></div></section></div><div class="alert">Protótipo para estudo e conferência geométrica. Valide desenhos, tolerâncias e parâmetros com profissional responsável antes da fabricação.</div>';
+    main.innerHTML = title(active.name, active.desc, btn("Voltar às ferramentas", "catalog")) + '<div class="work"><section class="card"><h2>Dimensões e parâmetros</h2><p class="muted">Altere os valores para recalcular.</p><div class="fields">' + active.fields.map(fieldHTML).join("") + '</div><div class="formula">' + active.formula + '</div><p class="note">' + active.note + '</p><div class="error" id="error" role="alert"></div><div class="toolbar no-print">' + btn("Restaurar exemplo", "reset") + btn("Salvar projeto", "save", "orange") + '</div></section><section class="card"><div class="visual-head"><h2>Resultados</h2><span class="tag">Cálculo geométrico</span></div><div class="results" id="results"></div><div id="drawing" hidden><div class="visual-head"><h3>Desenho técnico</h3><div class="seg"><button data-mode="2d" class="active">2D</button><button data-mode="3d" id="b3d">3D</button></div></div><div class="visual"><canvas id="canvas" aria-label="Visualização da geometria calculada"></canvas><div class="caption" id="caption"></div></div></div><div class="toolbar no-print">' + btn("Gabarito 1:1 (A4)", "gabarito", "orange") + btn("Adicionar ao orçamento", "addbudget") + btn("Copiar resultados", "copy") + btn("Imprimir / PDF", "print") + btn("SVG", "svg") + btn("DXF", "dxf") + '</div></section><section id="coordinates" class="card wide" hidden><div class="visual-head"><h2>Tabela de traçagem</h2>' + btn("Exportar CSV", "csv") + '</div><div class="table-box" id="coord-table"></div></section></div><div class="alert">Protótipo para estudo e conferência geométrica. Valide desenhos, tolerâncias e parâmetros com profissional responsável antes da fabricação.</div>';
     recalc();
     let c = $("#canvas"),
-        drag = false,
-        last = [0, 0];
+        pts = new Map(),
+        pinch0 = 0,
+        zoom0 = 1;
+    const spread = () => {
+        let a = [...pts.values()];
+        return a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0
+    };
     c.addEventListener("pointerdown", e => {
         if (mode !== "3d") return;
-        drag = true;
-        last = [e.clientX, e.clientY];
-        c.setPointerCapture(e.pointerId)
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        c.setPointerCapture(e.pointerId);
+        if (pts.size === 2) {
+            pinch0 = spread();
+            zoom0 = zoom3
+        }
     });
     c.addEventListener("pointermove", e => {
-        if (!drag) return;
-        angle += (e.clientX - last[0]) * .012;
-        elev = Math.max(-1.4, Math.min(1.4, elev + (e.clientY - last[1]) * .009));
-        last = [e.clientX, e.clientY];
+        if (!pts.has(e.pointerId)) return;
+        let last = pts.get(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size >= 2) {
+            if (pinch0 > 0) zoom3 = Math.max(.3, Math.min(8, zoom0 * spread() / pinch0))
+        } else {
+            angle += (e.clientX - last[0]) * .012;
+            elev = Math.max(-1.45, Math.min(1.45, elev + (e.clientY - last[1]) * .009))
+        }
         draw()
     });
-    c.addEventListener("pointerup", () => drag = false);
-    c.addEventListener("pointercancel", () => drag = false);
+    const up = e => {
+        pts.delete(e.pointerId);
+        if (pts.size < 2) pinch0 = 0
+    };
+    c.addEventListener("pointerup", up);
+    c.addEventListener("pointercancel", up);
+    c.addEventListener("wheel", e => {
+        if (mode !== "3d") return;
+        e.preventDefault();
+        zoom3 = Math.max(.3, Math.min(8, zoom3 * Math.exp(-e.deltaY * .0015)));
+        draw()
+    }, {
+        passive: false
+    });
+    c.addEventListener("dblclick", () => {
+        if (mode !== "3d") return;
+        angle = .65;
+        elev = .55;
+        zoom3 = 1;
+        draw()
+    });
 }
 
 function recalc() {
@@ -341,9 +376,9 @@ function recalc() {
         if (mode === "3d" && !result.g?.faces?.length) mode = "2d";
         if (result.table) $("#coord-table").innerHTML = table(result.table.heads, result.table.rows);
         document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-        for (let a of ["save", "copy", "print", "svg", "dxf", "csv"]) {
+        for (let a of ["save", "copy", "print", "svg", "dxf", "csv", "gabarito", "addbudget"]) {
             let b = $('[data-act="' + a + '"]');
-            if (b) b.disabled = (a === "svg" || a === "dxf") ? !result.g?.exportable : a === "csv" ? !result.table : false
+            if (b) b.disabled = (a === "svg" || a === "dxf" || a === "gabarito") ? !result.g?.exportable : a === "csv" ? !result.table : a === "addbudget" ? !result.results.some(r => r.unit === "kg" && typeof r.num === "number") : false
         }
         if (result.g) requestAnimationFrame(draw)
     } catch (e) {
@@ -352,7 +387,7 @@ function recalc() {
         $("#results").innerHTML = '<p class="muted">Corrija os parâmetros para exibir os resultados.</p>';
         $("#drawing").hidden = true;
         $("#coordinates").hidden = true;
-        document.querySelectorAll('[data-act="save"],[data-act="copy"],[data-act="print"],[data-act="svg"],[data-act="dxf"],[data-act="csv"]').forEach(b => b.disabled = true)
+        document.querySelectorAll('[data-act="save"],[data-act="copy"],[data-act="print"],[data-act="svg"],[data-act="dxf"],[data-act="csv"],[data-act="gabarito"],[data-act="addbudget"]').forEach(b => b.disabled = true)
     }
 }
 
@@ -395,19 +430,28 @@ function draw() {
     }
     let g = result.g,
         ps, faces;
+    let fixed = null;
     if (mode === "3d" && g.faces.length) {
+        let all = g.faces.flat(),
+            lo = [0, 1, 2].map(k => Math.min(...all.map(p => p[k]))),
+            hi = [0, 1, 2].map(k => Math.max(...all.map(p => p[k]))),
+            ctr = lo.map((v, k) => (v + hi[k]) / 2),
+            rad3 = Math.max(...all.map(p => Math.hypot(p[0] - ctr[0], p[1] - ctr[1], p[2] - ctr[2]))) || 1;
+
         function project(p) {
-            let x = p[0] * Math.cos(angle) - p[1] * Math.sin(angle),
-                y = p[0] * Math.sin(angle) + p[1] * Math.cos(angle);
-            return [x, p[2] * Math.cos(elev) - y * Math.sin(elev), y * Math.cos(elev) + p[2] * Math.sin(elev)]
+            let q = [p[0] - ctr[0], p[1] - ctr[1], p[2] - ctr[2]],
+                x = q[0] * Math.cos(angle) - q[1] * Math.sin(angle),
+                y = q[0] * Math.sin(angle) + q[1] * Math.cos(angle);
+            return [x, q[2] * Math.cos(elev) + y * Math.sin(elev), y * Math.cos(elev) - q[2] * Math.sin(elev)]
         }
-        faces = g.faces.map(face => face.map(project)).sort((a, b) => a.reduce((s, p) => s + p[2], 0) / a.length - b.reduce((s, p) => s + p[2], 0) / b.length);
-        ps = faces.flat()
+        faces = g.faces.map(face => face.map(project)).sort((a, b) => b.reduce((s, p) => s + p[2], 0) / b.length - a.reduce((s, p) => s + p[2], 0) / a.length);
+        ps = faces.flat();
+        fixed = Math.min(w, h) / 2 / rad3 * .9 * zoom3
     } else {
         ps = g.paths.flatMap(p => p.pts)
     }
     if (!ps.length) return;
-    let [x0, y0, x1, y1] = bounds(ps), pad = 35, scale = Math.min((w - pad * 2) / Math.max(x1 - x0, .001), (h - pad * 2) / Math.max(y1 - y0, .001)), map = p => [w / 2 + (p[0] - (x0 + x1) / 2) * scale, h / 2 - (p[1] - (y0 + y1) / 2) * scale];
+    let [x0, y0, x1, y1] = bounds(ps), pad = 35, scale = fixed || Math.min((w - pad * 2) / Math.max(x1 - x0, .001), (h - pad * 2) / Math.max(y1 - y0, .001)), cx0 = fixed ? 0 : (x0 + x1) / 2, cy0 = fixed ? 0 : (y0 + y1) / 2, map = p => [w / 2 + (p[0] - cx0) * scale, h / 2 - (p[1] - cy0) * scale];
 
     function strokePath(p, fill, stroke, close, dash = []) {
         ctx.beginPath();
@@ -427,11 +471,35 @@ function draw() {
         ctx.setLineDash([])
     }
     if (faces) {
-        faces.forEach((p, i) => {
-            let c1 = 68 + Math.round(45 * (1 + Math.sin(i * .34)));
-            strokePath(p, 'rgb(' + c1 + ',' + (c1 + 36) + ',' + (c1 + 63) + ')', "#92b8d9", true)
+        const L = [-.45, .62, -.64],
+            Ln = Math.hypot(...L);
+        faces.forEach(p => {
+            let a = p[0],
+                b = p[1],
+                c2 = p[2],
+                d = p[3] || p[2],
+                u = [c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]],
+                v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
+            if (!p[3]) v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+                nl = Math.hypot(...n) || 1,
+                dif = Math.abs((n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / nl / Ln),
+                face = Math.abs(n[2] / nl),
+                I = .22 + .58 * dif + .2 * face;
+            let col = 'rgb(' + Math.round(70 + 140 * I) + ',' + Math.round(92 + 140 * I) + ',' + Math.round(118 + 130 * I) + ')';
+            ctx.beginPath();
+            p.forEach((q, i) => {
+                let xy = map(q);
+                i ? ctx.lineTo(...xy) : ctx.moveTo(...xy)
+            });
+            ctx.closePath();
+            ctx.fillStyle = col;
+            ctx.fill();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = .8;
+            ctx.stroke()
         });
-        $("#caption").textContent = "Vista 3D esquemática · arraste para girar"
+        $("#caption").textContent = "Vista 3D · arraste para girar · roda do mouse ou pinça para zoom · toque duplo para centralizar"
     } else {
         const COR = {
             cut: "#ff9c43",
@@ -630,7 +698,7 @@ function maintenance() {
 }
 
 function about() {
-    main.innerHTML = title("Sobre e segurança", "Fen Caldeiraria · protótipo v0.2.0") + '<section class="card article"><h2>Novidades da v0.2.0</h2><ul><li>Quadrado/retângulo para redondo com planificação completa (peça inteira ou meias peças), excêntrico e com boca inclinada, exportando SVG e DXF.</li><li>Peças novas: chapéu chinês, cone fora de centro, virola com furo para derivação, curva de duto retangular, tronco de pirâmide regular, helicoide e tampo esférico em gomos.</li><li>Boca de lobo com ângulo livre; curva de gomos com gabarito da ponta e do gomo inteiro; redução retangular inteira, excêntrica e com ângulo entre faces.</li><li>Escolha entre medidas por fora, pela linha média ou por dentro, com a conversão feita pelo app; chapa mínima calculada em cada planificação.</li><li>DXF com camadas CORTE, DOBRA, REFERENCIA e TEXTO; SVG em escala 1:1.</li><li>App instalável que funciona sem internet.</li></ul><h2 style="margin-top:20px">Escopo desta versão</h2><p>Ferramenta de cálculo, estudo geométrico e registros locais. As fórmulas e exportações ainda precisam de validação independente em CAD e em peças de teste.</p><p>Não dimensiona vasos de pressão, estruturas, soldas, dispositivos de içamento ou capacidade de componentes. Não substitui a avaliação de um profissional habilitado nem as normas e procedimentos da empresa.</p><h2 style="margin-top:20px">Base técnica</h2><p>Fórmulas clássicas de traçado de caldeiraria — linha neutra, desenvolvimento de superfícies, verdadeira grandeza e triangulação — conferidas com exemplos resolvidos de peças reais.</p><p>Interface, cálculos e explicações desenvolvidos para este protótipo. Desenhos de estudo e arquivos vetoriais são discretizados e não incluem parâmetros de fabricação automaticamente.</p></section>'
+    main.innerHTML = title("Sobre e segurança", "Fen Caldeiraria · protótipo v0.3.0") + '<section class="card article"><h2>Novidades da v0.3.0</h2><ul><li>Gabarito 1:1 em folhas A4, com mapa das folhas, cruzes de emenda e barra de 100 mm para conferir a escala.</li><li>Orçamento rápido: junte peças, informe os preços por quilo e gere o PDF ou o resumo para o WhatsApp.</li><li>Vista 3D com luz e sombra, zoom (roda do mouse ou pinça) e toque duplo para centralizar.</li><li>Curva de gomos e boca de lobo agora calculam área e massa.</li></ul><h2 style="margin-top:20px">Novidades da v0.2.0</h2><ul><li>Quadrado/retângulo para redondo com planificação completa (peça inteira ou meias peças), excêntrico e com boca inclinada, exportando SVG e DXF.</li><li>Peças novas: chapéu chinês, cone fora de centro, virola com furo para derivação, curva de duto retangular, tronco de pirâmide regular, helicoide e tampo esférico em gomos.</li><li>Boca de lobo com ângulo livre; curva de gomos com gabarito da ponta e do gomo inteiro; redução retangular inteira, excêntrica e com ângulo entre faces.</li><li>Escolha entre medidas por fora, pela linha média ou por dentro, com a conversão feita pelo app; chapa mínima calculada em cada planificação.</li><li>DXF com camadas CORTE, DOBRA, REFERENCIA e TEXTO; SVG em escala 1:1.</li><li>App instalável que funciona sem internet.</li></ul><h2 style="margin-top:20px">Escopo desta versão</h2><p>Ferramenta de cálculo, estudo geométrico e registros locais. As fórmulas e exportações ainda precisam de validação independente em CAD e em peças de teste.</p><p>Não dimensiona vasos de pressão, estruturas, soldas, dispositivos de içamento ou capacidade de componentes. Não substitui a avaliação de um profissional habilitado nem as normas e procedimentos da empresa.</p><h2 style="margin-top:20px">Base técnica</h2><p>Fórmulas clássicas de traçado de caldeiraria — linha neutra, desenvolvimento de superfícies, verdadeira grandeza e triangulação — conferidas com exemplos resolvidos de peças reais.</p><p>Interface, cálculos e explicações desenvolvidos para este protótipo. Desenhos de estudo e arquivos vetoriais são discretizados e não incluem parâmetros de fabricação automaticamente.</p></section>'
 }
 const actions = {
     catalog: () => navigate("catalog"),
@@ -675,7 +743,7 @@ const actions = {
         if (t) download(active.id + ".csv", "\uFEFF" + [t.heads, ...t.rows].map(row => row.map(x => '"' + fmt(x, 5).replace(/"/g, '""') + '"').join(";")).join("\n"), "text/csv;charset=utf-8")
     },
     backup: () => download("Fen_Caldeiraria_Backup.json", JSON.stringify({
-        version: "0.2.0",
+        version: "0.3.0",
         projects,
         inspections
     }, null, 2), "application/json")

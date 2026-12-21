@@ -456,7 +456,7 @@ const novasPecas = [
         fields: [f("d", "Diâmetro do ramo", 200, 1), f("D2", "Diâmetro do tubo principal", 400, 1), f("c", "Comprimento do ramo (eixo do principal à ponta)", 400, 1), f("a", "Ângulo entre os eixos", 90, 15, 90, "°"), divSel(16, [8, 12, 16, 24, 32, 48]), f("e", "Espessura", 6, .01), sel("mt", "Montagem do bocal", 0, [
             [0, "Assentado (por cima do furo)"],
             [1, "Embutido (entra no furo)"]
-        ])],
+        ]), mat()],
         formula: "r = (d−e)/2  |  ℓ(φ) = c − [√(R² − (r·sen φ)²) − r·cos φ·cos α] / sen α  |  L = π(d−e)",
         note: "c vai do EIXO do principal até a ponta reta do ramo. É a interseção de dois cilindros, não uma senoide. Costura na geratriz de 0°, no alto do principal. Furo no principal: Ø interno do ramo (assentado) ou Ø externo (embutido) — use a virola com furo.",
         calc(v) {
@@ -467,7 +467,8 @@ const novasPecas = [
                 a,
                 n,
                 e,
-                mt
+                mt,
+                rho
             } = v;
             req(d <= D2, "O ramo não pode ser maior que o tubo principal.");
             let r = (d - e) / 2,
@@ -499,7 +500,7 @@ const novasPecas = [
                 }, (_, k) => [x, Rr * sin(k * 10), Rr * cos(k * 10)]);
             let faces = connect(mainRing(-Lm), mainRing(Lm)).concat(connect(ring(null), ring(c)));
             return {
-                results: [R("Comprimento da chapa (π·(d−e))", L), R("Geratriz mais curta", Math.min(...ys)), R("Geratriz mais longa", Math.max(...ys)), R("Profundidade da boca", Math.max(...ys) - Math.min(...ys)), R("Passo das divisões", L / n), R("Furo no principal (Ø)", mt === 0 ? d - 2 * e : d), R("Chapa", sheetTxt(L, Math.max(...ys)), "mm")],
+                results: [R("Comprimento da chapa (π·(d−e))", L), R("Geratriz mais curta", Math.min(...ys)), R("Geratriz mais longa", Math.max(...ys)), R("Profundidade da boca", Math.max(...ys) - Math.min(...ys)), R("Passo das divisões", L / n), R("Furo no principal (Ø)", mt === 0 ? d - 2 * e : d), R("Chapa", sheetTxt(L, Math.max(...ys)), "mm"), R("Área do ramo", L * ys.slice(0, -1).reduce((s0, y0) => s0 + y0, 0) / 144 / 1e6, "m²"), R("Massa do ramo", massa(L * ys.slice(0, -1).reduce((s0, y0) => s0 + y0, 0) / 144 / 1e6, e, rho), "kg")],
                 g: geom(paths, faces),
                 legend: LEG_NET,
                 table: {
@@ -582,7 +583,7 @@ const novasPecas = [
         name: "Curva de gomos",
         cat: "Planificação",
         desc: "Cotovelo segmentado: gabarito da ponta e do gomo inteiro.",
-        fields: [f("D", "Diâmetro do tubo", 800, 1), f("e", "Espessura", 10, .01), medidaSel(0), f("R", "Raio da curva (ao eixo)", 1200, 1), f("a", "Ângulo total da curva", 90, 1, 180, "°"), f("j", "Número de gomos (segmentos angulares)", 3, 1, 30, "un"), divSel(16)],
+        fields: [f("D", "Diâmetro do tubo", 800, 1), f("e", "Espessura", 10, .01), medidaSel(0), f("R", "Raio da curva (ao eixo)", 1200, 1), f("a", "Ângulo total da curva", 90, 1, 180, "°"), f("j", "Número de gomos (segmentos angulares)", 3, 1, 30, "un"), divSel(16), mat()],
         formula: "β = α/(2·gomos)  |  y(φ) = (R + r·cos φ)·tan β, φ = 0 no dorso  |  L = π·Dm",
         note: "Gomos = segmentos angulares. Saem 2 pontas (meio gomo) e (gomos − 1) inteiros. A curva clássica de “3 gomos e 2 meios” é gomos = 4. Costura na garganta (solda mais curta); para desencontrar as costuras, risque um gomo sim, um não a partir do dorso — não gire o gomo meia volta.",
         calc(v) {
@@ -593,7 +594,8 @@ const novasPecas = [
                 R: rr,
                 a,
                 j,
-                n
+                n,
+                rho
             } = v;
             req(Number.isInteger(j), "Informe um número inteiro de gomos.");
             let r = toMid(D, e, m) / 2;
@@ -630,7 +632,7 @@ const novasPecas = [
                 });
             for (let i = 0; i < j; i++) faces.push(...connect(rings[i], rings[i + 1]));
             return {
-                results: [R("Meia esquadria β", b, "°"), R("Ponta: garganta", y(0)), R("Ponta: dorso", ymax), R("Gomo inteiro: garganta", 2 * y(0)), R("Gomo inteiro: dorso", 2 * ymax), R("Comprimento da chapa", L), R("Chapa da ponta (cortar 2)", sheetTxt(L, ymax), "mm"), R("Chapa do gomo inteiro (cortar " + (j - 1) + ")", j > 1 ? sheetTxt(L, 2 * ymax) : "—", "mm")],
+                results: [R("Meia esquadria β", b, "°"), R("Ponta: garganta", y(0)), R("Ponta: dorso", ymax), R("Gomo inteiro: garganta", 2 * y(0)), R("Gomo inteiro: dorso", 2 * ymax), R("Comprimento da chapa", L), R("Chapa da ponta (cortar 2)", sheetTxt(L, ymax), "mm"), R("Chapa do gomo inteiro (cortar " + (j - 1) + ")", j > 1 ? sheetTxt(L, 2 * ymax) : "—", "mm"), R("Área total da curva", 2 * P * r * 2 * j * rr * tan(b) / 1e6, "m²"), R("Massa total", massa(2 * P * r * 2 * j * rr * tan(b) / 1e6, e, rho), "kg")],
                 g: Object.assign(geom(paths, faces), {
                     labels: [
                         [L / 2, ymax * .45, "PONTA ×2"], ...(j > 1 ? [

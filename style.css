@@ -1291,3 +1291,282 @@ html.dark .install-bar {
     background: #17324d;
     border-color: #2b4c6c
 }
+
+/* v0.3.0 — orçamento */
+.bud-table td small {
+    display: block;
+    color: var(--muted, #5d7186);
+    font-size: 12.5px;
+    margin-top: 3px
+}
+
+.bud-table input.qtd {
+    width: 70px;
+    min-height: 38px;
+    padding: 6px 8px
+}
+
+.bud-totals {
+    margin-top: 18px;
+    display: grid;
+    gap: 6px
+}
+
+.bud-totals div {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line, #dbe4ee);
+    padding: 6px 0
+}
+
+.bud-totals .bud-total {
+    border: 0;
+    font-size: 20px;
+    color: #e97716;
+    padding-top: 10px
+}
+
+.gb-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px
+}
+
+.gb-info div {
+    background: var(--soft, #eef3f8);
+    border-radius: 10px;
+    padding: 10px 12px
+}
+
+.gb-info span {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted, #5d7186)
+}
+
+#printzone {
+    display: none
+}
+
+@media print {
+    html.printzone body>*:not(#printzone) {
+        display: none !important
+    }
+
+    html.printzone body {
+        background: #fff !important;
+        margin: 0
+    }
+
+    html.printzone #printzone {
+        display: block;
+        color: #111;
+        font-family: Arial, Helvetica, sans-serif
+    }
+
+    #printzone .a4 {
+        width: 210mm;
+        height: 297mm;
+        padding: 8mm;
+        box-sizing: border-box;
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+        position: relative
+    }
+
+    #printzone .a4.land {
+        width: 297mm;
+        height: 210mm
+    }
+
+    #printzone .a4:last-child {
+        page-break-after: auto;
+        break-after: auto
+    }
+
+    #printzone svg {
+        display: block
+    }
+
+    #printzone .gb-title {
+        font-size: 18pt;
+        margin: 0 0 2mm
+    }
+
+    #printzone .gb-sub {
+        font-size: 9pt;
+        margin: 0 0 2mm;
+        color: #333
+    }
+
+    #printzone .gb-map {
+        margin: 4mm 0;
+        display: flex;
+        justify-content: center
+    }
+
+    #printzone .gb-check {
+        margin: 3mm 0
+    }
+
+    #printzone .gb-steps {
+        font-size: 9.5pt;
+        margin: 2mm 0 0 5mm;
+        padding: 0
+    }
+
+    #printzone .gb-foot {
+        font-size: 8pt;
+        color: #666;
+        margin-top: 3mm
+    }
+
+    #printzone .doc .a4-in {
+        padding: 6mm 6mm;
+        font-size: 10pt
+    }
+
+    #printzone .bd-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2.5px solid #e97716;
+        padding-bottom: 4mm
+    }
+
+    #printzone .bd-head h1 {
+        font-size: 20pt;
+        margin: 0;
+        color: #102844
+    }
+
+    #printzone .bd-head p {
+        margin: 1mm 0 0;
+        color: #444
+    }
+
+    #printzone .bd-num {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: .8mm
+    }
+
+    #printzone .bd-num b {
+        font-size: 14pt;
+        color: #e97716;
+        letter-spacing: .05em
+    }
+
+    #printzone .bd-cli {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4mm;
+        margin: 5mm 0
+    }
+
+    #printzone .bd-cli span,
+    #printzone .bd-sum span {
+        display: block;
+        font-size: 8.5pt;
+        color: #666
+    }
+
+    #printzone .bd-items {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.5pt;
+        table-layout: fixed
+    }
+
+    #printzone td,
+    #printzone th {
+        white-space: normal !important;
+        overflow-wrap: anywhere
+    }
+
+    #printzone .bd-items th.r {
+        text-align: right
+    }
+
+    #printzone .bd-items td.r,
+    #printzone .bd-items th.r {
+        white-space: nowrap !important;
+        overflow-wrap: normal
+    }
+
+    #printzone .bd-items th {
+        background: #102844;
+        color: #fff;
+        text-align: left;
+        padding: 2mm;
+        font-weight: 600
+    }
+
+    #printzone .bd-items td {
+        border-bottom: 1px solid #ddd;
+        padding: 2mm;
+        vertical-align: top
+    }
+
+    #printzone .bd-items small {
+        color: #555
+    }
+
+    #printzone .r {
+        text-align: right;
+        white-space: nowrap
+    }
+
+    #printzone .bd-sum {
+        margin: 5mm 0 0 auto;
+        width: 85mm;
+        display: grid;
+        gap: 2mm
+    }
+
+    #printzone .bd-sum div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 1mm
+    }
+
+    #printzone .bd-sum span {
+        display: inline
+    }
+
+    #printzone .bd-total {
+        border: 0 !important;
+        background: #fff4e8;
+        padding: 2.5mm 3mm !important;
+        font-size: 13pt;
+        color: #c25a00
+    }
+
+    #printzone .bd-obs {
+        margin-top: 6mm;
+        border: 1px solid #ddd;
+        border-radius: 2mm;
+        padding: 3mm 4mm;
+        font-size: 9.5pt
+    }
+
+    #printzone .bd-obs p {
+        margin: 1.5mm 0 0
+    }
+
+    #printzone .bd-foot {
+        position: absolute;
+        bottom: 10mm;
+        left: 14mm;
+        right: 14mm;
+        border-top: 1px solid #ddd;
+        padding-top: 2mm;
+        font-size: 8pt;
+        color: #777
+    }
+}

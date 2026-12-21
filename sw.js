@@ -1,6 +1,6 @@
 /* Fen Caldeiraria — funciona sem internet depois da primeira abertura */
-const CACHE = "fen-caldeiraria-v0.2.0";
-const FILES = ["./", "index.html", "style.css", "engine.js", "geo.js", "app.js", "banner.jpg", "icon-96.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "manifest.webmanifest"];
+const CACHE = "fen-caldeiraria-v0.3.0";
+const FILES = ["./", "index.html", "style.css", "engine.js", "geo.js", "app.js", "oficina.js", "banner.jpg", "icon-96.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

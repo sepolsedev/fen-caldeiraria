@@ -1,4 +1,4 @@
-FEN CALDEIRARIA v0.2.0 — SEPOLSE
+FEN CALDEIRARIA v0.3.0 — SEPOLSE
 Protótipo Web / app instalável
 
 1. Extraia todos os arquivos do ZIP para uma pasta.
@@ -13,6 +13,7 @@ Arquivos:
   index.html, style.css, app.js  — interface
   engine.js  — calculadoras da v0.1
   geo.js     — v0.2: triangulação, chapa mínima e peças novas
+  oficina.js — v0.3: gabarito 1:1 em A4 e orçamento
   sw.js, manifest.webmanifest, icon-*.png — app instalável (PWA)
   banner.jpg — imagem da capa (leve)
 
