@@ -379,3 +379,6 @@ document.addEventListener("input", e => {
         if (tr && it) tr.children[4].innerHTML = "<b>" + fmt(it.kg * num(it.qtd), 2) + " kg</b>"
     }
 });
+
+/* redesenha o menu já com o item Orçamento */
+render();
